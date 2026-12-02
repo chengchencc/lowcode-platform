@@ -106,7 +106,8 @@ test.describe('@p0 设计器复杂配置', () => {
 
       await designer.page.getByRole('button', { name: buttonName('发布') }).click()
       await designer.page.getByRole('button', { name: buttonName('确定') }).click()
-      await expect(designer.page.getByText('已发布')).toBeVisible()
+      // 发布后页面同时有「v1 · 已发布」版本标签和「已发布」状态文本，用精确匹配避免 strict mode 冲突
+      await expect(designer.page.getByText('已发布', { exact: true })).toBeVisible()
 
       flowId = Number(designer.page.url().match(/\/admin\/flows\/(\d+)\//)?.[1] ?? 0)
     } finally {

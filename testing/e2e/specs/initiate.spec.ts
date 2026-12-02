@@ -21,15 +21,26 @@ test.describe('@p0 发起人旅程', () => {
       // 起止日期：输入框只读，走日期面板；选「今天」保持用例与运行日期无关
       const dates = page.getByPlaceholder('请选择日期')
       for (const index of [0, 1]) {
-        await dates.nth(index).click()
-        // 每次重新取当前可见面板；日期单元格在 Linux 动画期间会短暂不可见，
-        // 用底部「今天」按钮更稳定。
-        const panel = page.locator('.ant-picker-dropdown').filter({ visible: true }).last()
-        await expect(panel).toBeVisible()
-        // 面板有开合动画，Playwright 的可操作性检查会误判「不稳定/不可见」；
-        // 直接派发 click，让 antd 自己完成日期选择。
-        await panel.locator('a.ant-picker-today-btn').dispatchEvent('click')
-        await expect(dates.nth(index)).not.toHaveValue('')
+        const input = dates.nth(index)
+        await input.click()
+        // 面板开合动画期间不能按坐标点击：force 会点到面板里的日期格，antd 还会把
+        // 悬停日期回显到输入框，造成「输入框有值、表单模型里没有」的假象。
+        // 直接给「今天」按钮派发 click，不依赖坐标；等面板收起（悬停回显清除）
+        // 后再断言，此时输入框里的值才是真正提交到表单模型的值。
+        // 上一个面板收起动画期间可能同时可见，取最后挂载的当前面板
+        const todayBtn = page
+          .locator('.ant-picker-dropdown')
+          .filter({ visible: true })
+          .last()
+          .locator('a.ant-picker-today-btn')
+        await expect(todayBtn).toBeVisible()
+        await expect(async () => {
+          await todayBtn.dispatchEvent('click')
+          await expect(page.locator('.ant-picker-dropdown').filter({ visible: true })).toHaveCount(0, {
+            timeout: 2_000,
+          })
+          await expect(input).not.toHaveValue('', { timeout: 2_000 })
+        }).toPass({ timeout: 15_000 })
       }
 
       const reason = uniqueReason('E2E 发起')
