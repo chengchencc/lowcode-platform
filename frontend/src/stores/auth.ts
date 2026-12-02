@@ -30,6 +30,21 @@ export const useAuthStore = defineStore('auth', () => {
     await fetchMe()
   }
 
+  /** 统一认证回调：用授权码 + state 换本系统 token，返回登录后应跳转的站内路径。 */
+  async function loginWithOAuth(code: string, state: string): Promise<string> {
+    const data = await authApi.oauthExchange({ code, state })
+    tokenStore.save(data.access_token, data.refresh_token)
+    user.value = data.user
+    try {
+      await fetchMe()
+    } catch (error) {
+      // 兑换成功但 /me 失败时不要留下半登录态，让用户回到登录页重试
+      clear()
+      throw error
+    }
+    return data.redirect || '/dashboard'
+  }
+
   /** 拉取当前用户与权限。token 失效时抛错，由调用方决定跳转。 */
   async function fetchMe(): Promise<void> {
     const me = await authApi.me()
@@ -78,6 +93,7 @@ export const useAuthStore = defineStore('auth', () => {
     roleCodes,
     displayName,
     login,
+    loginWithOAuth,
     logout,
     fetchMe,
     restore,

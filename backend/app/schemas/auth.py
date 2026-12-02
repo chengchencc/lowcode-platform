@@ -44,6 +44,22 @@ class LoginResponse(BaseModel):
     user: UserBrief
 
 
+class OAuthAuthorizeResponse(BaseModel):
+    url: str
+    #: 前端存 sessionStorage，回调时带回后端校验，防登录 CSRF
+    state: str
+
+
+class OAuthExchangeRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=2048)
+    state: str = Field(min_length=1, max_length=4096)
+
+
+class OAuthLoginResponse(LoginResponse):
+    #: 从签名 state 中取出的站内跳转路径
+    redirect: str
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1)
 

@@ -15,8 +15,9 @@ test.describe('@p0 冒烟与角色可见性', () => {
     await page.goto('/login')
     await page.getByPlaceholder('请输入用户名').fill('admin')
     await page.getByPlaceholder('请输入密码').fill('admin123456')
-    // antd 会在两个中文字之间插入空格，可访问名实际是「登 录」
-    await page.getByRole('button', { name: /登\s*录/ }).click()
+    // antd 会在两个中文字之间插入空格，可访问名实际是「登 录」；
+    // 锚定完整名称，避免把「统一认证登录」也匹配进来
+    await page.getByRole('button', { name: /^登\s*录$/ }).click()
 
     await expect(page).toHaveURL(/\/dashboard/)
     const menu = page.getByRole('menu')
@@ -30,8 +31,9 @@ test.describe('@p0 冒烟与角色可见性', () => {
     await page.goto('/login')
     await page.getByPlaceholder('请输入用户名').fill('admin')
     await page.getByPlaceholder('请输入密码').fill('wrong-password')
-    // antd 会在两个中文字之间插入空格，可访问名实际是「登 录」
-    await page.getByRole('button', { name: /登\s*录/ }).click()
+    // antd 会在两个中文字之间插入空格，可访问名实际是「登 录」；
+    // 锚定完整名称，避免把「统一认证登录」也匹配进来
+    await page.getByRole('button', { name: /^登\s*录$/ }).click()
 
     await expect(page.getByText('用户名或密码错误')).toBeVisible()
     await expect(page).toHaveURL(/\/login/)

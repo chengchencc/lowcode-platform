@@ -1,5 +1,11 @@
 import { request } from '@/api/http'
-import type { LoginResponse, MeResponse, RefreshResponse } from '@/types/auth'
+import type {
+  LoginResponse,
+  MeResponse,
+  OAuthAuthorizeResponse,
+  OAuthLoginResponse,
+  RefreshResponse,
+} from '@/types/auth'
 import type { OkResp } from '@/types/api'
 
 export const authApi = {
@@ -22,6 +28,19 @@ export const authApi = {
 
   me() {
     return request.get<MeResponse>('/auth/me')
+  },
+
+  /** 公开接口：取统一认证授权地址与 state。失败在登录页就地提示。 */
+  oauthAuthorizeUrl(redirect: string) {
+    return request.get<OAuthAuthorizeResponse>('/auth/oauth/authorize-url', {
+      params: { redirect },
+      silent: true,
+    })
+  },
+
+  /** 公开接口：授权码 + state 换本系统 JWT。 */
+  oauthExchange(payload: { code: string; state: string }) {
+    return request.post<OAuthLoginResponse>('/auth/oauth/exchange', payload, { silent: true })
   },
 
   changePassword(oldPassword: string, newPassword: string) {

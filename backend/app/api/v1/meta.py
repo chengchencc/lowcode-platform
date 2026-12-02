@@ -14,7 +14,13 @@ from app.core.config import settings
 router = APIRouter(tags=["应用信息"])
 
 
-@router.get("/meta", summary="应用元信息（系统名称 / 版本）")
+@router.get("/meta", summary="应用元信息（系统名称 / 版本 / 登录方式）")
 def get_meta() -> dict:
     """不含任何敏感配置，可匿名访问。"""
-    return {"name": settings.app_name, "version": __version__}
+    return {
+        "name": settings.app_name,
+        "version": __version__,
+        # 登录页据此决定是否显示「统一认证登录」按钮；不暴露 provider/地址/密钥
+        "oauth_enabled": settings.oauth_enabled,
+        "oauth_login_label": settings.oauth_login_label if settings.oauth_enabled else "",
+    }
