@@ -3,7 +3,7 @@
 > 本文件是 G1 验收的**唯一汇总口径**。`bash scripts/check.sh` 全绿、代码覆盖率、单元测试数量都不能替代这里。
 >
 > 用例设计规则见 `testing/acceptance/README.md`；场景基线见 `testing/plan/TEST-PLAN.md` §6。
-> 最近更新：2026-12-02（收尾全量门禁：477 pytest + 146 vitest、API 104/104、E2E @p0 44/44、G3 200 轮全绿；两条 P0 E2E flaky 已稳定化——设计器发布状态断言改为精确匹配，发起页日期选择改为派发 click 并等面板收起后再断言。产品负责人同日确认 Docker PG/MySQL 迁移、A4 打印与 UAT 最终走查，ENV-01/02、UAT-01、PRINT-01 转 PASS；打印表单按设计列数还原并标签左置，E2E @p1 覆盖，打印预览确认。2026-11-25 的 FLOW-04/ENV-04/TASK-08 等变更见各用例行）
+> 最近更新：2026-12-02（收尾全量门禁：477 pytest + 146 vitest、API 104/104、E2E @p0 44/44、G3 200 轮全绿；两条 P0 E2E flaky 已稳定化——设计器发布状态断言改为精确匹配，发起页日期选择改为派发 click 并等面板收起后再断言。产品负责人同日确认 Docker PG/MySQL 迁移、A4 打印与 UAT 最终走查，ENV-01/02、UAT-01、PRINT-01 转 PASS；打印表单按设计列数还原并标签左置，E2E @p1 覆盖，打印预览确认；同日新增统一认证 OAuth 2.0（联软 XIAM，登录页双入口、Provider 可扩展），AUTH-02 转 PARTIAL。2026-11-25 的 FLOW-04/ENV-04/TASK-08 等变更见各用例行）
 
 ## 0. 汇总
 
@@ -12,8 +12,8 @@
 | P0 场景 | 44 |
 | P1 场景 | 5 |
 | 已设计用例 | 133 条 + 38 项非功能检查 |
-| 已自动化 | G1 API 104 条 + 3 MySQL-only skipped；G2 E2E 47 条（本次 @p0 44 条）；G3 随机序列 200 轮 |
-| 最近一次执行通过率 | API 104/104（100%，3 条 MySQL-only skip）；E2E @p0 44/44（100%）；G3 200/200 |
+| 已自动化 | G1 API 112 条 + 3 MySQL-only skipped；G2 E2E 48 条（@p0 门禁 46 条）；G3 随机序列 200 轮 |
+| 最近一次执行通过率 | API 112/112（100%，3 条 MySQL-only skip）；E2E @p0 门禁 46/46（100%）；G3 200/200 |
 | 未关闭 S1 / S2 | 0 / 0（BUG-API-001..016、BUG-UI-001..005 已修） |
 | 待确认产品决策 | 0（D-01–D-04 已确认；D-05 默认执行） |
 
@@ -43,6 +43,7 @@
 | 用例 ID | 优先级 | 需求来源 | 验收点 | 验证层 | 自动化位置 | 状态 | 最近结果 | 缺陷 |
 |---|---|---|---|---|---|---|---|---|
 | AUTH-01 | P0 | PRD F6.4；TECH §5.2 | 登录/登出/改密/停用；旧 token 立即失效；错误提示不泄露账号存在性 | API+E2E | `testing/api/test_auth.py` | PASS | R4: 登录/登出/改密/停用/重置密码 PASS | — |
+| AUTH-02 | P1 | PRD F6.7；TECH §5.2.1；`docs/OAUTH-XIAM.md` | 统一认证 OAuth 2.0 授权码登录：保留本地登录；只匹配已有本地账号；state 防 CSRF、开放重定向/停用账号拒绝；参数与返回字段可配置 | API+E2E+vitest | `backend/tests/test_oauth.py`；`testing/api/test_oauth.py`；`frontend/src/__tests__/oauth.spec.ts`；`testing/e2e/specs/oauth.spec.ts` | PARTIAL | 2026-12-02：后端 34 条、API 8 条、前端 8 条、E2E mock XIAM 全链路通过；生产 XIAM 联调待 client_id/secret 与回调登记 | — |
 | ORG-01 | P0 | PRD F6.2；PRD §3.3.2 | 部门树、主管、角色成员维护；主管/角色派单解析正确 | API+E2E | `testing/api/test_org.py` | PARTIAL | R2: 向上查找/无主管兜底 PASS；角色成员变更/CRUD 待执行 | — |
 | ORG-02 | P0 | PRD F6.2；R1 / D-01 | 已派任务保持原处理人；后续节点按最新组织解析，主管人可向上查找 | API+E2E | `testing/api/test_custom_flows.py` | PARTIAL | R6: 运行中换主管、已派不变、后续按新主管 PASS；部门移动/角色变更待执行 | — |
 
@@ -184,6 +185,7 @@
 | R18 | 2026-11-20 | P0 API 剩余子项 + G3 引擎不变量 | Claude | **94 passed + 3 skipped；G3 200 轮** | `testing/reports/2026-11-20-p0-api-r18.md` |
 | R19 | 2026-11-20 | UAT 第一轮（产品负责人独立走查） | 产品负责人 + Claude | 3 个问题，全部修复 | `testing/reports/2026-11-20-uat-r1.md` |
 | R23 | 2026-12-02 | 收尾全量门禁（G0 + G1 + G2 @p0 + G3），含两条 P0 E2E flaky 稳定化 | Claude | 477 pytest + 146 vitest；API 104/104（3 skip）；E2E @p0 44/44；G3 200 轮；受影响 spec ×5 复跑通过 | — |
+| R24 | 2026-12-02 | 统一认证 OAuth 2.0 接入（mock XIAM） | Claude | 后端 511；API 112/112（3 skip）；E2E @p0 46/46 + @p1 2/2；前端 154 | — |
 
 > R20–R22 的结论记录在各用例行的「最近结果」中，本表自 R23 起继续登记。
 
@@ -217,3 +219,4 @@
 | 2026-12-02 | 收尾全量门禁全绿：477 pytest + 146 vitest、API 104/104、E2E @p0 44/44、G3 200 轮；两条 P0 E2E flaky 已稳定化（发布状态断言 strict mode 冲突、日期选择面板动画期误触导致悬停回显），受影响 spec `--repeat-each=5` 通过 |
 | 2026-12-02 | 产品负责人确认 Docker PG/MySQL 迁移、A4 打印与 UAT 最终走查通过；ENV-01/02、UAT-01、PRINT-01 转 PASS |
 | 2026-12-02 | 打印表单优化：打印媒体下重新启用设计稿多列栅格、标签左置；新增 `@p1` 打印排版 E2E（@p0 门禁仍 44 条）；产品负责人打印预览确认通过 |
+| 2026-12-02 | 新增统一认证 OAuth 2.0（联软 XIAM）：登录页双入口、后端 Provider 适配/state/开放重定向防护、前端回调页、`docs/OAUTH-XIAM.md`；AUTH-02 转 PARTIAL（mock 全链路通过，待生产联调） |
