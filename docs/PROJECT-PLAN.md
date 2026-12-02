@@ -12,7 +12,7 @@
 |---|---|
 | 功能 | 一期 M1–M6、二期 M7–M10、三期 M11–M16 已实现 |
 | G1 API 黑盒 | 104 passed + 3 MySQL-only skipped（3 条为 MySQL 并发专项） |
-| G2 浏览器旅程 | E2E 自动化 46 条；2026-12-02 收尾 @p0 44/44 通过（12 条 P0 核心旅程全覆盖） |
+| G2 浏览器旅程 | E2E 自动化 47 条；2026-12-02 收尾 @p0 44/44 通过（12 条 P0 核心旅程全覆盖） |
 | G0 全量校验 | 477 pytest + 146 vitest + ruff / vue-tsc / build 全绿 |
 | G3 引擎不变量 | 200 轮随机序列通过（`bash scripts/invariants.sh`） |
 | 分支 | `master`（`f_aitest` 已合入）；CI 尚未落地 |
