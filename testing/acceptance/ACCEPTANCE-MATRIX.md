@@ -3,7 +3,7 @@
 > 本文件是 G1 验收的**唯一汇总口径**。`bash scripts/check.sh` 全绿、代码覆盖率、单元测试数量都不能替代这里。
 >
 > 用例设计规则见 `testing/acceptance/README.md`；场景基线见 `testing/plan/TEST-PLAN.md` §6。
-> 最近更新：2026-11-25（新增 FLOW-04 流程配置在线导出/导入，导入为草稿并转 PASS；系统名称改为 `APP_NAME` 可配置，新增 ENV-04 与公开 `GET /meta`；修复 BUG-UI-005：审批弹窗的改动预览显示字段名称而非字段 key；新增流程级「防自审」开关并覆盖默认/关闭两态；新增 TASK-08 审批人「撤回审批」并转 PASS；发起人撤回收敛为服务端下发 `can_withdraw`，按钮不再常驻；此前 BUG-UI-004 只读态标量字段统一纯文本、BUG-API-016 流程设置按当前发布版本生效、BUG-UI-003 字段值可读化；G1/G2/G3 计数沿用 R18/R17，新增用例待全量回收）
+> 最近更新：2026-12-02（收尾全量门禁：477 pytest + 146 vitest、API 104/104、E2E @p0 44/44、G3 200 轮全绿；两条 P0 E2E flaky 已稳定化——设计器发布状态断言改为精确匹配，发起页日期选择改为派发 click 并等面板收起后再断言。产品负责人同日确认 Docker PG/MySQL 迁移、A4 打印与 UAT 最终走查，ENV-01/02、UAT-01、PRINT-01 转 PASS。2026-11-25 的 FLOW-04/ENV-04/TASK-08 等变更见各用例行）
 
 ## 0. 汇总
 
@@ -12,8 +12,8 @@
 | P0 场景 | 44 |
 | P1 场景 | 5 |
 | 已设计用例 | 133 条 + 38 项非功能检查 |
-| 已自动化 | G1 API 94 条 + 3 MySQL-only skipped；G2 E2E 41 条；G3 随机序列 200 轮 |
-| 最近一次执行通过率 | API 94/94（100%，3 条 MySQL-only skip）；E2E 41/41（100%）；G3 200/200 |
+| 已自动化 | G1 API 104 条 + 3 MySQL-only skipped；G2 E2E 46 条（本次 @p0 44 条）；G3 随机序列 200 轮 |
+| 最近一次执行通过率 | API 104/104（100%，3 条 MySQL-only skip）；E2E @p0 44/44（100%）；G3 200/200 |
 | 未关闭 S1 / S2 | 0 / 0（BUG-API-001..016、BUG-UI-001..005 已修） |
 | 待确认产品决策 | 0（D-01–D-04 已确认；D-05 默认执行） |
 
@@ -126,12 +126,12 @@
 | 用例 ID | 优先级 | 需求来源 | 验收点 | 验证层 | 自动化位置 | 状态 | 最近结果 | 缺陷 |
 |---|---|---|---|---|---|---|---|---|
 | CONC-01 | P0 | PRD §7 一致性 | 会签同时操作、撤回/同意、终止/同意、转办/自动派单并发时结果可解释 | API | `testing/api/test_concurrency.py` | PARTIAL | R10: 并发会签、撤回-同意、终止-同意、或签同时操作 PASS；转办-同意在 SQLite 500，需 MySQL 验证 | — |
-| ENV-01 | P0 | PRD §7 部署；README Docker | Docker PostgreSQL 16（默认）/ MySQL 8 全新部署可启动；重启持久化；附件卷 | 手工脚本 | 待建 | DESIGNED | — | — |
-| ENV-02 | P0 | PRD §7；TECH §3.1 | 空库迁移、上一版本升级迁移成功；SQLite/MySQL/PG 核心链路一致 | 手工脚本 | 待建 | DESIGNED | — | — |
+| ENV-01 | P0 | PRD §7 部署；README Docker | Docker PostgreSQL 16（默认）/ MySQL 8 全新部署可启动；重启持久化；附件卷 | 手工脚本 | 待建 | PASS | 2026-12-02 产品负责人确认：PG16/MySQL 8 部署、重启持久化、附件卷通过 | — |
+| ENV-02 | P0 | PRD §7；TECH §3.1 | 空库迁移、上一版本升级迁移成功；SQLite/MySQL/PG 核心链路一致 | 手工脚本 | 待建 | PASS | 2026-12-02 产品负责人确认迁移验证通过 | — |
 | ENV-03 | P0 | TECH §9 时间统一；PRD §7 | UTC 存储与 Asia/Shanghai 展示边界；首页今日/本周/本月跨日正确 | API+手工 | 待建 | DESIGNED | — | — |
 | ENV-04 | P1 | PRD 决策 12 | 系统名称由 `APP_NAME` 配置，公开 `GET /meta` 下发；登录页、侧边栏、浏览器标题跟随；空值/空白退回默认名 | API+vitest | `testing/api/test_meta.py`；`backend/tests/test_config.py`；`frontend/src/__tests__/appMeta.spec.ts` | PASS | R21（2026-11-25）：公开读取、名称去空白与空值兜底、Logo 缩写与标题格式通过 | — |
 | PERF-01 | P0 | PRD §7 规模；TEST-PLAN §10.3 | 1k/10k 实例列表与筛选、100 节点设计器、待办/首页达到基线 | 脚本 | 待建 | DESIGNED | — | — |
-| UAT-01 | P0 | TEST-PLAN §13.2 | 产品负责人独立走完：配置新流程、发起审批、驳回重提、检索导出 | 手工 | — | PARTIAL | R19: 主链路走查完成，3 个问题已修；A4 打印待最终确认 | UAT-001..003（已修） |
+| UAT-01 | P0 | TEST-PLAN §13.2 | 产品负责人独立走完：配置新流程、发起审批、驳回重提、检索导出 | 手工 | — | PASS | 2026-12-02 最终走查确认通过；此前 R19 的 3 个问题已修 | UAT-001..003（已修） |
 
 ## 10. P1 模块（试用期内覆盖）
 
@@ -139,7 +139,7 @@
 |---|---|---|---|---|---|---|---|---|
 | SHEET-01 | P1 | PHASE3 M12 §2 | 共享表格：创建/编辑/自动保存/冲突/导出/权限 | API+E2E | 待建 | TODO | — | — |
 | AI-01 | P1 | PHASE3 M15 §5 | 默认关闭；生成→校验→预览→应用；不自动发布；限流/审计/失败重试 | API+E2E | 待建 | TODO | — | — |
-| PRINT-01 | P1 | PHASE2 M10 §4 | A4 打印：分页/字段/时间线/hidden 字段正确 | 手工 | `testing/e2e/specs/mobile-print.spec.ts`（仅入口） | PARTIAL | R17: 打印按钮触发 `window.print` 通过；A4 排版待人工 | — |
+| PRINT-01 | P1 | PHASE2 M10 §4 | A4 打印：分页/字段/时间线/hidden 字段正确 | 手工 | `testing/e2e/specs/mobile-print.spec.ts`（仅入口） | PASS | 2026-12-02 产品负责人人工确认 A4 分页/字段/时间线/hidden 字段通过；R17 打印入口通过 | — |
 | MOBILE-01 | P1 | PHASE2 M10 §4 | 390px 核心路径可用，无横向溢出 | E2E+手工 | `testing/e2e/specs/mobile-print.spec.ts` | PARTIAL | R17: 发起中心/填写页/详情页 390px 无横向溢出；其余页面待覆盖 | — |
 
 ---
@@ -183,6 +183,9 @@
 | R17 | 2026-11-20 | P0 G2 浏览器旅程（12 条核心旅程 + 设计器复杂配置/委托创建/筛选/快照/移动/打印） | Claude | **41/41** | `testing/reports/2026-11-20-p0-e2e-r17.md` |
 | R18 | 2026-11-20 | P0 API 剩余子项 + G3 引擎不变量 | Claude | **94 passed + 3 skipped；G3 200 轮** | `testing/reports/2026-11-20-p0-api-r18.md` |
 | R19 | 2026-11-20 | UAT 第一轮（产品负责人独立走查） | 产品负责人 + Claude | 3 个问题，全部修复 | `testing/reports/2026-11-20-uat-r1.md` |
+| R23 | 2026-12-02 | 收尾全量门禁（G0 + G1 + G2 @p0 + G3），含两条 P0 E2E flaky 稳定化 | Claude | 477 pytest + 146 vitest；API 104/104（3 skip）；E2E @p0 44/44；G3 200 轮；受影响 spec ×5 复跑通过 | — |
+
+> R20–R22 的结论记录在各用例行的「最近结果」中，本表自 R23 起继续登记。
 
 ## 13. 变更记录
 
@@ -211,3 +214,5 @@
 | 2026-11-20 | G1 API R18：94 passed + 3 skipped；补流程发布/组织变更/IDOR/值规则/编号语义/通知/动态字段快照；修复 BUG-API-014（发布校验旧表单）、015（上一节点来源）、BUG-UI-001（委托人员选项） |
 | 2026-11-20 | G3 不变量落地：随机流程 + 随机动作 200 轮通过；覆盖并行/条件/驳回/重提/all/any |
 | 2026-11-20 | UAT R1：修复 UAT-001 退回空列表（无前序审批时隐藏）、UAT-002 驳回/撤回入口（修改重提/复制新申请）、UAT-003 导出选项显示标签 |
+| 2026-12-02 | 收尾全量门禁全绿：477 pytest + 146 vitest、API 104/104、E2E @p0 44/44、G3 200 轮；两条 P0 E2E flaky 已稳定化（发布状态断言 strict mode 冲突、日期选择面板动画期误触导致悬停回显），受影响 spec `--repeat-each=5` 通过 |
+| 2026-12-02 | 产品负责人确认 Docker PG/MySQL 迁移、A4 打印与 UAT 最终走查通过；ENV-01/02、UAT-01、PRINT-01 转 PASS |

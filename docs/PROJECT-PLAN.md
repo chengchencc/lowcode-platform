@@ -3,6 +3,7 @@
 > 建立：2026-11-20
 > 定位：功能开发完成后的**验证收尾、测试补强、GitHub 迁移与 CI 落地**计划。
 > 2026-11-20：GitHub 双远端已建立（Gitee 仍为 origin）；Docker 环境已在 MacBook 验证，部署由产品负责人执行；条件分支允许为空。
+> 2026-12-02：收尾全量门禁通过，测试计数已更新；剩余人为环境验证与 UAT/打印项见 §1。
 > 测试战略见 `testing/plan/TEST-PLAN.md`；日常测试流程见 `testing/plan/TEST-WORKFLOW.md`；验收状态以 `testing/acceptance/ACCEPTANCE-MATRIX.md` 为准。
 
 ## 0. 当前状态
@@ -10,28 +11,28 @@
 | 项 | 状态 |
 |---|---|
 | 功能 | 一期 M1–M6、二期 M7–M10、三期 M11–M16 已实现 |
-| G1 API 黑盒 | 94 passed + 3 MySQL-only skipped（3 条为 MySQL 并发专项） |
-| G2 浏览器旅程 | 41 passed（12 条 P0 核心旅程全覆盖） |
-| G0 全量校验 | 452 pytest + 128 vitest + ruff / vue-tsc / build 全绿 |
+| G1 API 黑盒 | 104 passed + 3 MySQL-only skipped（3 条为 MySQL 并发专项） |
+| G2 浏览器旅程 | E2E 自动化 46 条；2026-12-02 收尾 @p0 44/44 通过（12 条 P0 核心旅程全覆盖） |
+| G0 全量校验 | 477 pytest + 146 vitest + ruff / vue-tsc / build 全绿 |
 | G3 引擎不变量 | 200 轮随机序列通过（`bash scripts/invariants.sh`） |
-| 分支 | `f_aitest`；待 CI 就绪后合入 `master` |
+| 分支 | `master`（`f_aitest` 已合入）；CI 尚未落地 |
 
 ---
 
 ## 1. 剩余验证与测试
 
-### 1.1 P0 环境与人工验收（当前阻塞）
+### 1.1 P0 环境与人工验收（剩余项）
 
 | ID | 事项 | 阻塞原因 | 下一步 |
 |---|---|---|---|
-| ENV-01 | Docker PostgreSQL 16（默认）/ MySQL 8 全新部署、重启持久化、附件卷 | 等可用的 Docker（含 PG）机器 | `bash scripts/docker-up.sh` / `--mysql`，记录部署问题 |
-| ENV-02 | 空库迁移、上一版本升级迁移；SQLite/MySQL/PG 核心链路一致 | 依赖 ENV-01 | 三库各跑一次「登录→发起→审批→归档」 |
+| ENV-01 | Docker PostgreSQL 16（默认）/ MySQL 8 全新部署、重启持久化、附件卷 | — | ✅ 2026-12-02 产品负责人确认通过 |
+| ENV-02 | 空库迁移、上一版本升级迁移；SQLite/MySQL/PG 核心链路一致 | — | ✅ 2026-12-02 产品负责人确认迁移验证通过 |
 | ENV-03 | UTC 存储与 Asia/Shanghai 展示边界、首页今日/本周/本月跨日 | 依赖 ENV-01 | API + 页面各验证一次边界时刻 |
 | CONC-01 | 转办 vs 同意、自动派单并发（SQLite 已 skip） | 需 MySQL 行锁 | 在 MySQL 环境运行 `test_concurrency.py` 中被 skip 的用例 |
 | PERF-01 | 1k/10k 实例列表与筛选、100 节点设计器、待办/首页基线 | 依赖环境与造数脚本 | 先造数再压测，记录 P95 与瓶颈 |
-| UAT-01 | 产品负责人独立走查：配流程、发起审批、驳回重提、检索导出 | 人工 | R1 已完成，3 问题已修；A4 打印待确认 |
+| UAT-01 | 产品负责人独立走查：配流程、发起审批、驳回重提、检索导出 | — | ✅ 2026-12-02 最终走查确认通过（此前 3 个问题已修） |
 | OFFLINE-01 | 内网镜像包：基础镜像已下载，应用镜像待构建 | 本机 Docker 守护进程不可用 | 按 `docs/OFFLINE-DEPLOY.md` 方式 A/B 生成并导入 |
-| PRINT-01 | A4 打印分页、字段、时间线、hidden 字段 | 人工视觉验收 | 与 UAT 一起看；E2E 只验证了打印入口 |
+| PRINT-01 | A4 打印分页、字段、时间线、hidden 字段 | — | ✅ 2026-12-02 产品负责人人工确认通过 |
 | FORMAT-01 | 归档列序、表单编号与实例单号展示口径 | 人工/格式确认 | UAT 时确认是否符合业务阅读习惯 |
 
 ### 1.2 P0 自动化补测（本地可做，不依赖 Docker）
@@ -301,16 +302,16 @@ jobs:
 
 ## 3. 发布 / 内部试用检查清单
 
-- [ ] P0 环境矩阵（MySQL / PG）与迁移验证通过。
-- [ ] UAT 走查完成，问题已分级并关闭或给出绕行方案。
-- [ ] S1 = 0；S2 清零或有明确排期。
-- [ ] 全量 `check.sh` + `api.sh` + `e2e.sh @p0` 绿。
-- [ ] 打印排版人工确认。
+- [x] P0 环境矩阵（MySQL / PG）与迁移验证通过。
+- [x] UAT 走查完成，问题已分级并关闭或给出绕行方案。
+- [x] S1 = 0；S2 清零或有明确排期。
+- [x] 全量 `check.sh` + `api.sh` + `e2e.sh @p0` 绿。
+- [x] 打印排版人工确认。
 - [ ] 矩阵、报告、已知问题清单归档。
 - [ ] 分支合入 `master`，打标签并生成发布说明。
 
 ## 4. 待确认
 
 - 归档列序与编号展示口径（UAT 时确认）。
-- 环境验证日期（等可用 Docker + PG 的机器）。
+- 环境验证日期：2026-12-02（产品负责人确认 Docker PG/MySQL 迁移通过）。
 - GitHub 迁移后是否保留 Gitee 镜像。
