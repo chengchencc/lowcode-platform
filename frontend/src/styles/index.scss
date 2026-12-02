@@ -120,21 +120,60 @@ body {
     padding: 6px 8px 2px !important;
   }
 
+  /* ------------------------------------------------------------------
+   * 打印栅格：A4 可打印宽度约 703px，低于 antd 的 md 断点 768px，
+   * 设计器配置的 ant-col-md-* 会失效并塌成单列。这里在打印媒体下
+   * 重新启用同一套 md 列宽，让打印还原设计稿的多列与字段跨列。
+   * ------------------------------------------------------------------ */
+  @for $i from 1 through 24 {
+    .print-document .ant-col-md-#{$i} {
+      flex: 0 0 calc(100% * #{$i} / 24) !important;
+      max-width: calc(100% * #{$i} / 24) !important;
+    }
+  }
+
+  .print-document .ant-row > .ant-col {
+    min-width: 0;
+  }
+
   .print-document .ant-form-item {
     margin-bottom: 6px !important;
     break-inside: avoid;
   }
 
+  /* 打印时统一标签左置：标签固定约 60px、值自适应，避免每个字段占两行。
+     <768px 时 antd 会把 label/control 都设成 flex-basis 100%，这里一并复位。 */
+  .print-document .ant-form-item-row {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start;
+  }
+
   .print-document .ant-form-item-label {
-    padding-bottom: 0 !important;
+    flex: 0 0 60px !important;
+    max-width: 60px !important;
+    padding: 0 6px 0 0 !important;
+    text-align: right;
   }
 
   .print-document .ant-form-item-label > label {
     height: auto !important;
+    line-height: 1.45 !important;
     font-size: 10.5px !important;
+    white-space: normal;
+  }
+
+  /* 垂直布局默认隐藏冒号，打印左置时补回 */
+  .print-document .ant-form-item-label > label::after {
+    display: inline-block !important;
+    content: '：' !important;
+    margin: 0 0 0 2px !important;
   }
 
   .print-document .ant-form-item-control {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0;
     font-size: 11px !important;
   }
 
