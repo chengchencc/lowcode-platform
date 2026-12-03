@@ -13,7 +13,7 @@
 登录页「统一认证登录」
   → GET /api/v1/auth/oauth/authorize-url?redirect=/xxx
       后端校验 redirect 为站内路径，签发带过期时间的 state，返回 {url, state}
-  → 前端把 state 存入 sessionStorage，跳转 XIAM 授权页
+  → 前端把 state 记入 localStorage 的待处理列表（10 分钟 TTL，支持多标签页），跳转 XIAM 授权页
   → XIAM 回跳 https://<前端域名>/oauth/callback?code=...&state=...
   → 前端比对 state，立即 history.replaceState 清掉 URL 参数
   → POST /api/v1/auth/oauth/exchange {code, state}
@@ -103,7 +103,7 @@ OAUTH_REDIRECT_URI=https://flowform.example.com/oauth/callback
 
 | 风险 | 措施 |
 |---|---|
-| 登录 CSRF | 后端签名 state（独立 `purpose`、10 分钟过期、含跳转路径）；前端 sessionStorage 比对，后端二次验签 |
+| 登录 CSRF | 后端签名 state（独立 `purpose`、10 分钟过期、含跳转路径）；前端 localStorage 待处理列表（TTL + 一次性消费）比对，后端二次验签 |
 | 开放重定向 | `redirect` 只允许站内路径；拒绝绝对 URL、`//`、反斜杠与百分号编码绕过 |
 | 授权码泄露 | code 只在前端 URL 短暂出现，读取后立即 `replaceState` 清除；`Referrer-Policy: no-referrer`；后端换 token，code 单次有效 |
 | client_secret 泄露 | 只存在后端环境变量；`/meta` 与前端代码都不包含 |

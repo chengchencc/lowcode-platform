@@ -125,5 +125,5 @@ UAT 期间尤其如此：每次修复只重启本地服务、交给你复测；�
 - G1 API 黑盒：112 passed + 3 MySQL-only skipped。
 - G2 浏览器旅程：E2E 自动化 48 条；收尾 @p0 门禁 46/46 通过（真正 P0 44 条，12 条核心旅程全覆盖）。
 - G3 引擎不变量：200 轮随机序列通过。
-- 全量 `check.sh`：511 pytest + 154 vitest + ruff / vue-tsc / build 全绿。
-- 剩余：Docker PG/MySQL、迁移/时区、性能、UAT、A4 打印、统一认证生产联调；详见 `docs/PROJECT-PLAN.md`。
+- 全量 `check.sh`：511 pytest + 156 vitest + ruff / vue-tsc / build 全绿。
+- 剩余：Docker PG/MySQL、迁移/时区、性能、UAT、A4 打印；详见 `docs/PROJECT-PLAN.md`。

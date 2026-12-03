@@ -366,8 +366,8 @@ OAuth 只负责证明“你是谁”，角色、部门、启停用仍由本系�
 
 安全约束：
 
-- state 用 `JWT_SECRET` 签名，独立 `purpose=oauth_state`，默认 10 分钟过期；前端把 state 存
-  `sessionStorage` 并在回调时比对，后端再次验签，防登录 CSRF。
+- state 用 `JWT_SECRET` 签名，独立 `purpose=oauth_state`，默认 10 分钟过期；前端把 state 记入
+  `localStorage` 的待处理列表（TTL + 一次性消费，支持多标签/新窗口）并在回调时比对，后端再次验签，防登录 CSRF。
 - 授权码只在前端 URL 短暂出现；前端读取后立即 `history.replaceState` 清除，并配置
   `Referrer-Policy: no-referrer`，避免 code 经 Referer/历史泄露。
 - `redirect` 只允许站内路径，拒绝绝对 URL、`//`、反斜杠与百分号编码绕过，防开放重定向。
