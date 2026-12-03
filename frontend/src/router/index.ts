@@ -11,6 +11,8 @@ declare module 'vue-router' {
     adminOnly?: boolean
     /** 菜单中隐藏 */
     hidden?: boolean
+    /** 公开路由：未登录也允许访问（登录页、统一认证回调页） */
+    public?: boolean
     icon?: string
   }
 }
@@ -26,6 +28,12 @@ export const routes: RouteRecordRaw[] = [
     name: 'login',
     component: () => import('@/views/LoginView.vue'),
     meta: { title: '登录', hidden: true },
+  },
+  {
+    path: '/oauth/callback',
+    name: 'oauth-callback',
+    component: () => import('@/views/OAuthCallbackView.vue'),
+    meta: { title: '统一认证登录', hidden: true, public: true },
   },
   {
     path: '/',

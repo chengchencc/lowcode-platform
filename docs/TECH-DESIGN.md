@@ -352,6 +352,31 @@ apply_field_patch(instance, patch, *, node_id, actor_id, action_id, permissions)
 | `DesignerUser` | `is_admin ∨ 角色 designer`（管理员天然通过） |
 | `get_instance(id, level)`（M3） | `view`：发起人 ∨ 有 assignment ∨ 被抄送 ∨ 管理员；`act`：assignment 属己且 PENDING；`manage`：管理员 |
 
+### 5.2.1 统一认证登录（OAuth 2.0 授权码，P1）
+
+登录页同时保留本地账号密码登录与「统一认证登录」按钮（`OAUTH_ENABLED` 控制显隐）。
+OAuth 只负责证明“你是谁”，角色、部门、启停用仍由本系统管理；**只匹配已有本地账号**，
+不自动建号、不覆盖本地资料。完整接入说明见 `docs/OAUTH-XIAM.md`。
+
+| 端点 | 语义 |
+|---|---|
+| `GET /auth/oauth/authorize-url?redirect=/path` | 公开。校验站内 redirect，签发含跳转路径的 state，返回 `{url, state}` |
+| `POST /auth/oauth/exchange` | 公开。验签 state → 后端用授权码换 token（`client_secret` 不出后端）→ 取用户信息 → 匹配本地账号 → 签发本地 JWT，返回 `{access_token, refresh_token, expires_at, user, redirect}` |
+| `GET /meta` | 追加 `oauth_enabled` / `oauth_login_label`，不暴露 provider、地址或密钥 |
+
+安全约束：
+
+- state 用 `JWT_SECRET` 签名，独立 `purpose=oauth_state`，默认 10 分钟过期；前端把 state 记入
+  `localStorage` 的待处理列表（TTL + 一次性消费，支持多标签/新窗口）并在回调时比对，后端再次验签，防登录 CSRF。
+- 授权码只在前端 URL 短暂出现；前端读取后立即 `history.replaceState` 清除，并配置
+  `Referrer-Policy: no-referrer`，避免 code 经 Referer/历史泄露。
+- `redirect` 只允许站内路径，拒绝绝对 URL、`//`、反斜杠与百分号编码绕过，防开放重定向。
+- XIAM 返回体是 `resp_code/resp_msg/datas` 非标准包装；Provider 层用配置化的
+  `OAUTH_SUCCESS_PATH`、`OAUTH_TOKEN_PATH`、`OAUTH_USERNAME_FIELD` 等解析，
+  非标准参数用 `OAUTH_*_EXTRA_PARAMS` 扩展。新平台实现 `OAuthProvider` 并在
+  `services/oauth/factory.py` 注册，API 与前端无需改动。
+- 登出首版只失效本地 JWT，不退出 XIAM 单点登录（避免影响其他接入系统）。
+
 ### 5.3 M2–M4 端点规划
 
 - **表单**：`/form-templates`、`/form-templates/{id}/versions`、`/form-versions/{vid}`、

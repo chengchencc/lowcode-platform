@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { LockOutlined, UserOutlined } from '@ant-design/icons-vue'
+import { LockOutlined, SafetyCertificateOutlined, UserOutlined } from '@ant-design/icons-vue'
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { authApi } from '@/api/modules/auth'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
-import { appInitial, appName } from '@/utils/appMeta'
+import { appInitial, appName, oauthEnabled, oauthLoginLabel } from '@/utils/appMeta'
+import { oauthErrorMessage, rememberOAuthState } from '@/utils/oauth'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,7 +16,28 @@ const auth = useAuthStore()
 const form = reactive({ username: '', password: '' })
 const errors = reactive<Record<string, string>>({})
 const submitting = ref(false)
+const oauthSubmitting = ref(false)
 const generalError = ref('')
+
+// 统一认证回调失败时会带 oauth_error 回到这里
+if (typeof route.query.oauth_error === 'string') {
+  generalError.value = oauthErrorMessage(route.query.oauth_error)
+}
+
+async function handleOAuthLogin(): Promise<void> {
+  generalError.value = ''
+  oauthSubmitting.value = true
+  try {
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
+    const info = await authApi.oauthAuthorizeUrl(redirect)
+    rememberOAuthState(info.state)
+    window.location.assign(info.url)
+  } catch (error) {
+    generalError.value =
+      error instanceof ApiError ? error.message : '统一认证登录暂不可用，请稍后重试'
+    oauthSubmitting.value = false
+  }
+}
 
 async function handleSubmit(): Promise<void> {
   Object.keys(errors).forEach((k) => delete errors[k])
@@ -101,6 +124,19 @@ async function handleSubmit(): Promise<void> {
           登录
         </a-button>
       </a-form>
+
+      <template v-if="oauthEnabled">
+        <a-divider class="login-divider">或</a-divider>
+        <a-button
+          size="large"
+          block
+          :loading="oauthSubmitting"
+          @click="handleOAuthLogin"
+        >
+          <template #icon><SafetyCertificateOutlined /></template>
+          {{ oauthLoginLabel || '统一认证登录' }}
+        </a-button>
+      </template>
     </div>
   </div>
 </template>
@@ -160,5 +196,11 @@ async function handleSubmit(): Promise<void> {
 
 .login-alert {
   margin-bottom: 16px;
+}
+
+.login-divider {
+  margin: 20px 0 16px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
 }
 </style>

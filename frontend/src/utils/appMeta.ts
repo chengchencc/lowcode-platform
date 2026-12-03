@@ -14,6 +14,8 @@ const DEFAULT_APP_NAME = 'FlowForm'
 
 export const appName = ref(DEFAULT_APP_NAME)
 export const appVersion = ref('')
+export const oauthEnabled = ref(false)
+export const oauthLoginLabel = ref('')
 
 /** Logo 方块里的缩写：中文取前两字，拉丁名称取前两个大写字母（FlowForm → FF）。 */
 export function brandInitial(name: string): string {
@@ -48,6 +50,8 @@ export function loadAppMeta(): Promise<void> {
       const name = meta.name?.trim()
       if (name) appName.value = name
       appVersion.value = meta.version ?? ''
+      oauthEnabled.value = Boolean(meta.oauth_enabled)
+      oauthLoginLabel.value = meta.oauth_login_label?.trim() ?? ''
       loaded = true
     })
     .catch(() => {

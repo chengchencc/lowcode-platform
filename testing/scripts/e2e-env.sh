@@ -30,3 +30,18 @@ export ADMIN_EMAIL=admin@example.com
 
 export AI_ENABLED=false
 export CORS_ORIGINS="http://localhost:$E2E_FRONTEND_PORT,http://127.0.0.1:$E2E_FRONTEND_PORT"
+
+# ---- 统一认证（本地 mock XIAM，端口与 testing/e2e/specs/oauth.spec.ts 保持一致）----
+# API 黑盒的 mock 服务在 testing/api/test_oauth.py 中启动；E2E 的在 oauth.spec.ts 中启动。
+# 生产部署时不要使用这些测试值。
+export OAUTH_ENABLED=true
+export OAUTH_PROVIDER=xiam
+export OAUTH_LOGIN_LABEL="统一认证登录"
+export OAUTH_CLIENT_ID="e2e-client"
+export OAUTH_CLIENT_SECRET="e2e-secret"
+export OAUTH_AUTHORIZE_URL="http://127.0.0.1:8899/authorize"
+export OAUTH_TOKEN_URL="http://127.0.0.1:8899/code2Token"
+export OAUTH_USERINFO_URL="http://127.0.0.1:8899/userinfo"
+export OAUTH_SCOPE="all"
+export OAUTH_REDIRECT_URI="http://localhost:$E2E_FRONTEND_PORT/oauth/callback"
+export OAUTH_STATE_TTL_SECONDS=600

@@ -10,11 +10,15 @@ from app.schemas.auth import (
     LoginRequest,
     LoginResponse,
     MeResponse,
+    OAuthAuthorizeResponse,
+    OAuthExchangeRequest,
+    OAuthLoginResponse,
     RefreshRequest,
     RefreshResponse,
 )
 from app.schemas.common import OkResp
 from app.services import auth_service
+from app.services.oauth import service as oauth_service
 
 router = APIRouter(prefix="/auth", tags=["认证"])
 
@@ -22,6 +26,25 @@ router = APIRouter(prefix="/auth", tags=["认证"])
 @router.post("/login", response_model=LoginResponse, summary="登录")
 def login(payload: LoginRequest, db: DbSession, ip: ClientIp) -> LoginResponse:
     return auth_service.login(db, username=payload.username, password=payload.password, ip=ip)
+
+
+@router.get(
+    "/oauth/authorize-url",
+    response_model=OAuthAuthorizeResponse,
+    summary="统一认证授权地址（公开）",
+)
+def oauth_authorize_url(redirect: str | None = None) -> OAuthAuthorizeResponse:
+    url, state = oauth_service.authorize_url(redirect)
+    return OAuthAuthorizeResponse(url=url, state=state)
+
+
+@router.post(
+    "/oauth/exchange",
+    response_model=OAuthLoginResponse,
+    summary="统一认证登录兑换（公开）",
+)
+def oauth_exchange(payload: OAuthExchangeRequest, db: DbSession) -> OAuthLoginResponse:
+    return oauth_service.exchange_code(db, code=payload.code, state=payload.state)
 
 
 @router.post("/refresh", response_model=RefreshResponse, summary="刷新 access token")

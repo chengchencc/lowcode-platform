@@ -41,6 +41,8 @@ vi.mock('@/api/modules/auth', () => ({
     logout: vi.fn().mockResolvedValue({ ok: true }),
     me: vi.fn().mockRejectedValue(new Error('not logged in')),
     changePassword: vi.fn().mockResolvedValue({ ok: true }),
+    oauthAuthorizeUrl: vi.fn().mockResolvedValue({ url: '', state: '' }),
+    oauthExchange: vi.fn().mockRejectedValue(new Error('not logged in')),
   },
 }))
 
@@ -505,6 +507,7 @@ import SpreadsheetsView from '@/views/SpreadsheetsView.vue'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 import { MENU_DEFAULT_PARAMS, buildMenuItems, leafKeys } from '@/layouts/menu'
 import LoginView from '@/views/LoginView.vue'
+import OAuthCallbackView from '@/views/OAuthCallbackView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 
 const STUB = { template: '<div />' }
@@ -569,6 +572,7 @@ beforeEach(() => {
  */
 const MOUNTED_VIEWS: Array<[string, unknown, string?]> = [
   ['LoginView', LoginView],
+  ['OAuthCallbackView', OAuthCallbackView, '/oauth/callback'],
   ['DashboardView', DashboardView],
   ['NotFoundView', NotFoundView],
   ['DefaultLayout', DefaultLayout],

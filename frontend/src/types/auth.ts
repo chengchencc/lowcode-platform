@@ -29,6 +29,17 @@ export interface RefreshResponse {
   expires_at: number
 }
 
+export interface OAuthAuthorizeResponse {
+  url: string
+  /** 后端签名的 state，前端存 sessionStorage，回调时带回校验 */
+  state: string
+}
+
+export interface OAuthLoginResponse extends LoginResponse {
+  /** 从签名 state 中取出的站内跳转路径 */
+  redirect: string
+}
+
 export interface MeResponse {
   user: CurrentUser
   is_admin: boolean

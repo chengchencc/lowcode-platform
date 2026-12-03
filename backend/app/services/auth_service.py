@@ -61,6 +61,11 @@ def login(
     if user.status != UserStatus.ACTIVE:
         raise UnauthorizedError("账号已停用，请联系管理员", code="ACCOUNT_DISABLED")
 
+    return login_external(db, user)
+
+
+def login_external(db: Session, user: User) -> LoginResponse:
+    """外部身份（统一认证）校验通过后的登录：更新最后登录时间并签发本地 token。"""
     user.last_login_at = utcnow()
     db.commit()
     db.refresh(user)

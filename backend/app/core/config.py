@@ -2,8 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from pydantic import field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/ 目录，用于把相对路径（SQLite 文件、.env）解析成绝对路径，
@@ -51,6 +52,52 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 480
     refresh_token_expire_minutes: int = 10080
 
+    # ---- 统一认证 OAuth 2.0（授权码模式）----
+    #: 关闭时登录页只显示本地账号密码登录，所有 OAuth 接口返回未启用
+    oauth_enabled: bool = False
+    #: Provider 适配器；内置 xiam，新平台实现 OAuthProvider 后在此注册
+    oauth_provider: str = "xiam"
+    #: 登录页按钮文案
+    oauth_login_label: str = "统一认证登录"
+    oauth_client_id: str = ""
+    oauth_client_secret: str = ""
+    #: 由部署环境注入，不写默认值：真实认证地址不进入代码仓库
+    oauth_authorize_url: str = ""
+    oauth_token_url: str = ""
+    oauth_userinfo_url: str = ""
+    oauth_scope: str = "all"
+    #: 前端回调页绝对地址，需与 XIAM 后台登记一致，例如
+    #: https://flowform.example.com/oauth/callback
+    oauth_redirect_uri: str = ""
+    #: state 签名后的有效期
+    oauth_state_ttl_seconds: int = 600
+    oauth_http_timeout_seconds: int = 10
+    #: 生产必须为 true；仅本地 mock/自签证书环境可关
+    oauth_verify_tls: bool = True
+
+    # 请求/响应差异全部可配，换认证平台时优先改配置而不是改代码
+    oauth_token_request_format: str = "form"  # form | json
+    oauth_token_auth_method: str = "client_secret_post"  # client_secret_post | client_secret_basic
+    oauth_success_path: str = "resp_code"
+    oauth_success_value: str = "0"
+    oauth_token_path: str = "datas.access_token"
+    oauth_token_type_path: str = "datas.token_type"
+    oauth_expires_in_path: str = "datas.expires_in"
+    oauth_refresh_token_path: str = "datas.refresh_token"
+    oauth_userinfo_root: str = "datas"
+    oauth_user_id_field: str = "userId"
+    oauth_username_field: str = "userName"
+    oauth_real_name_field: str = "realName"
+    oauth_phone_field: str = "phoneNumber"
+    #: 用户信息接口的 token 位置：header / query / both
+    oauth_userinfo_token_location: str = "header"
+    #: 非标准参数用 JSON 配置扩展，例如 {"tenant_id": "xxx"}
+    oauth_authorize_extra_params: dict[str, str] = Field(default_factory=dict)
+    oauth_token_extra_params: dict[str, str] = Field(default_factory=dict)
+    oauth_token_headers: dict[str, str] = Field(default_factory=dict)
+    oauth_userinfo_extra_params: dict[str, str] = Field(default_factory=dict)
+    oauth_userinfo_headers: dict[str, str] = Field(default_factory=dict)
+
     # ---- 附件存储（PRD §10 #4：V1 落本地磁盘 + DB 记元数据）----
     #: 相对路径会锚定到 backend/，和 SQLite 文件同样的处理
     storage_root: str = "storage"
@@ -80,6 +127,48 @@ class Settings(BaseSettings):
     def _normalize_app_name(cls, value: str) -> str:
         """系统名称会显示在登录页、侧边栏和浏览器标题上，空值退回默认名。"""
         return value.strip() or "FlowForm"
+
+    @model_validator(mode="after")
+    def _validate_oauth(self) -> "Settings":
+        """启用统一认证时做启动校验：缺参数、非 HTTP(S)、生产明文 HTTP 直接拒绝启动。"""
+        if not self.oauth_enabled:
+            return self
+
+        required = {
+            "OAUTH_CLIENT_ID": self.oauth_client_id,
+            "OAUTH_CLIENT_SECRET": self.oauth_client_secret,
+            "OAUTH_REDIRECT_URI": self.oauth_redirect_uri,
+            "OAUTH_AUTHORIZE_URL": self.oauth_authorize_url,
+            "OAUTH_TOKEN_URL": self.oauth_token_url,
+            "OAUTH_USERINFO_URL": self.oauth_userinfo_url,
+        }
+        missing = [name for name, value in required.items() if not value.strip()]
+        if missing:
+            raise ValueError(f"OAUTH 启用时缺少配置：{', '.join(missing)}")
+
+        for name in ("OAUTH_REDIRECT_URI", "OAUTH_AUTHORIZE_URL", "OAUTH_TOKEN_URL", "OAUTH_USERINFO_URL"):
+            value = required[name]
+            try:
+                parts = urlsplit(value)
+                hostname = parts.hostname
+            except ValueError as exc:
+                raise ValueError(f"{name} 不是合法地址：{value}") from exc
+            if parts.scheme not in ("http", "https") or not hostname:
+                raise ValueError(f"{name} 必须是合法的 http(s) 地址")
+            loopback = hostname in ("localhost", "127.0.0.1", "::1")
+            if parts.scheme != "https" and not loopback and not self.debug:
+                raise ValueError(f"{name} 在生产环境必须使用 HTTPS")
+
+        if not urlsplit(self.oauth_redirect_uri).path.rstrip("/").endswith("/oauth/callback"):
+            raise ValueError("OAUTH_REDIRECT_URI 的路径必须是 /oauth/callback")
+
+        if self.oauth_token_request_format not in ("form", "json"):
+            raise ValueError("OAUTH_TOKEN_REQUEST_FORMAT 只能是 form 或 json")
+        if self.oauth_token_auth_method not in ("client_secret_post", "client_secret_basic"):
+            raise ValueError("OAUTH_TOKEN_AUTH_METHOD 只能是 client_secret_post 或 client_secret_basic")
+        if self.oauth_userinfo_token_location not in ("header", "query", "both"):
+            raise ValueError("OAUTH_USERINFO_TOKEN_LOCATION 只能是 header、query 或 both")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

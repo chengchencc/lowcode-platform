@@ -158,7 +158,9 @@ http.interceptors.response.use(
     const config = error.config as RequestConfig | undefined
     const apiError = toApiError(error)
 
-    if (error.response?.status === 401 && config && !config._retried) {
+    // OAuth 公开接口的 401 是登录失败，不是本地会话过期；不要触发刷新/清空当前会话
+    const isOAuthRequest = typeof config?.url === 'string' && config.url.includes('/auth/oauth/')
+    if (error.response?.status === 401 && config && !config._retried && !isOAuthRequest) {
       if (!UNRECOVERABLE.has(apiError.code)) {
         const ok = await ensureRefresh()
         if (ok) {

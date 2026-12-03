@@ -14,6 +14,11 @@ export function setupGuards(router: Router): void {
       document.title = pageTitle(to.meta.title)
     }
 
+    // 公开路由（登录页 / 统一认证回调）不依赖已有登录态，先放行再恢复会话
+    if (to.meta.public) {
+      return true
+    }
+
     // 刷新页面后先用已有 token 恢复登录态（只做一次）
     if (!auth.resolved) {
       await auth.restore()
