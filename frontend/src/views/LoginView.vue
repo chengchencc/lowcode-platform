@@ -7,7 +7,7 @@ import { authApi } from '@/api/modules/auth'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import { appInitial, appName, oauthEnabled, oauthLoginLabel } from '@/utils/appMeta'
-import { OAUTH_STATE_KEY, oauthErrorMessage } from '@/utils/oauth'
+import { oauthErrorMessage, rememberOAuthState } from '@/utils/oauth'
 
 const route = useRoute()
 const router = useRouter()
@@ -30,7 +30,7 @@ async function handleOAuthLogin(): Promise<void> {
   try {
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/dashboard'
     const info = await authApi.oauthAuthorizeUrl(redirect)
-    sessionStorage.setItem(OAUTH_STATE_KEY, info.state)
+    rememberOAuthState(info.state)
     window.location.assign(info.url)
   } catch (error) {
     generalError.value =

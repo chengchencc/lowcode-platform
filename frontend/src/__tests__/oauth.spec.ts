@@ -9,7 +9,11 @@ import { createRouter, createWebHistory, type Router } from 'vue-router'
 import { authApi } from '@/api/modules/auth'
 import { tokenStore } from '@/api/http'
 import { oauthEnabled, oauthLoginLabel } from '@/utils/appMeta'
-import { OAUTH_STATE_KEY, oauthErrorMessage } from '@/utils/oauth'
+import {
+  oauthErrorMessage,
+  pendingOAuthStates,
+  rememberOAuthState,
+} from '@/utils/oauth'
 import LoginView from '@/views/LoginView.vue'
 import OAuthCallbackView from '@/views/OAuthCallbackView.vue'
 
@@ -50,6 +54,7 @@ const USER = {
 beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
+  localStorage.clear()
   tokenStore.clear()
   oauthEnabled.value = false
   oauthLoginLabel.value = ''
@@ -87,13 +92,52 @@ describe('统一认证回调页', () => {
     return { wrapper, router }
   }
 
-  it('state 与 sessionStorage 不一致时回登录页并提示', async () => {
-    sessionStorage.setItem(OAUTH_STATE_KEY, 'expected-state')
+  it('state 与待处理列表不一致时回登录页并提示', async () => {
+    rememberOAuthState('expected-state')
     const { wrapper, router } = await mountCallback('/oauth/callback?code=c&state=other-state')
 
     expect(router.currentRoute.value.name).toBe('login')
     expect(router.currentRoute.value.query.oauth_error).toBe('state_mismatch')
     expect(authApi.oauthExchange).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('state 存 localStorage，可跨标签页完成回调', async () => {
+    rememberOAuthState('s-cross-tab')
+    // 新标签页的 sessionStorage 是空的，但 localStorage 共享
+    expect(sessionStorage.getItem('flowform.oauth.state')).toBeNull()
+    vi.mocked(authApi.oauthExchange).mockResolvedValue({
+      access_token: 'access',
+      refresh_token: 'refresh',
+      expires_at: 1,
+      user: USER,
+      redirect: '/workbench',
+    })
+    vi.mocked(authApi.me).mockResolvedValue({ user: USER, is_admin: false, is_designer: false })
+
+    const { wrapper, router } = await mountCallback('/oauth/callback?code=c1&state=s-cross-tab')
+
+    expect(router.currentRoute.value.path).toBe('/workbench')
+    expect(pendingOAuthStates()).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('多个待处理 state 时只消费匹配的那个', async () => {
+    rememberOAuthState('s1')
+    rememberOAuthState('s2')
+    vi.mocked(authApi.oauthExchange).mockResolvedValue({
+      access_token: 'access',
+      refresh_token: 'refresh',
+      expires_at: 1,
+      user: USER,
+      redirect: '/workbench',
+    })
+    vi.mocked(authApi.me).mockResolvedValue({ user: USER, is_admin: false, is_designer: false })
+
+    const { wrapper, router } = await mountCallback('/oauth/callback?code=c1&state=s1')
+
+    expect(router.currentRoute.value.path).toBe('/workbench')
+    expect(pendingOAuthStates().map((item) => item.state)).toEqual(['s2'])
     wrapper.unmount()
   })
 
@@ -116,7 +160,7 @@ describe('统一认证回调页', () => {
   })
 
   it('state 匹配时兑换 token 并跳回目标页', async () => {
-    sessionStorage.setItem(OAUTH_STATE_KEY, 's1')
+    rememberOAuthState('s1')
     vi.mocked(authApi.oauthExchange).mockResolvedValue({
       access_token: 'access',
       refresh_token: 'refresh',
@@ -131,7 +175,7 @@ describe('统一认证回调页', () => {
     expect(authApi.oauthExchange).toHaveBeenCalledWith({ code: 'c1', state: 's1' })
     expect(router.currentRoute.value.path).toBe('/workbench')
     expect(tokenStore.access).toBe('access')
-    expect(sessionStorage.getItem(OAUTH_STATE_KEY)).toBeNull()
+    expect(pendingOAuthStates()).toHaveLength(0)
     wrapper.unmount()
   })
 })

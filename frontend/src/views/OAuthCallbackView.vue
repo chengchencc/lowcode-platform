@@ -11,7 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import { appInitial, appName } from '@/utils/appMeta'
-import { OAUTH_STATE_KEY, oauthErrorMessage } from '@/utils/oauth'
+import { consumeOAuthState, oauthErrorMessage, pendingOAuthStates } from '@/utils/oauth'
 
 const route = useRoute()
 const router = useRouter()
@@ -51,13 +51,19 @@ async function complete(): Promise<void> {
   const code = readParam('code')
   const state = readParam('state')
   const providerError = readParam('error')
-  const expected = sessionStorage.getItem(OAUTH_STATE_KEY)
-  sessionStorage.removeItem(OAUTH_STATE_KEY)
   stripQuery()
 
   if (providerError) return fail('oauth_denied')
   if (!code || !state) return fail('missing_code')
-  if (!expected || expected !== state) return fail('state_mismatch')
+  if (!consumeOAuthState(state)) {
+    if (import.meta.env.DEV) {
+      console.warn('[oauth] state mismatch', {
+        received: state.slice(0, 12),
+        pending: pendingOAuthStates().map((item) => item.state.slice(0, 12)),
+      })
+    }
+    return fail('state_mismatch')
+  }
 
   try {
     const redirect = await auth.loginWithOAuth(code, state)
